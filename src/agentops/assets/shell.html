@@ -7,21 +7,94 @@
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
-<aside class="sidebar" id="sidebar" aria-label="Services"></aside>
+<aside class="sidebar" aria-label="Services">
+  <div class="sidebar-top" id="sidebar-top"></div>
+  <div class="sidebar-spacer"></div>
+  <div class="sidebar-bottom">
+    <button id="settings-btn" class="service-btn settings-btn" title="Settings (⌘,)" aria-label="Settings">
+      <span class="initial" aria-hidden="true">⚙</span>
+      <span class="tooltip">Settings</span>
+    </button>
+  </div>
+</aside>
 <main class="main">
   <iframe id="service-view" class="service-view"
           allow="clipboard-read; clipboard-write; microphone; camera; geolocation"
-          referrerpolicy="no-referrer"></iframe>
+          referrerpolicy="no-referrer"
+          sandbox="allow-forms allow-same-origin allow-scripts allow-popups allow-modals allow-downloads"></iframe>
   <div id="empty-state" class="empty-state" hidden>
     <h1>No service selected</h1>
-    <p>Add services to <code>~/.agentops/services.yaml</code> and relaunch.</p>
+    <p>Open Settings (⌘,) to add your first service.</p>
+    <button id="empty-open-settings">Open Settings</button>
   </div>
   <div id="frame-error" class="frame-error" hidden>
     <h1>Can't embed this service</h1>
     <p>This service refuses to be loaded in a frame.</p>
     <button id="open-in-browser">Open in Browser</button>
   </div>
+
+  <section id="settings-pane" class="settings-pane" hidden aria-labelledby="settings-title">
+    <header class="settings-header">
+      <h1 id="settings-title">Settings</h1>
+      <div class="settings-actions">
+        <button id="settings-reveal-config" class="btn-ghost" title="Reveal services.yaml in Finder">Reveal config</button>
+        <button id="settings-reveal-icons" class="btn-ghost" title="Reveal icons folder in Finder">Reveal icons</button>
+        <button id="settings-cancel" class="btn-ghost">Cancel</button>
+        <button id="settings-save" class="btn-primary">Save</button>
+      </div>
+    </header>
+
+    <div id="settings-banner" class="settings-banner" hidden></div>
+
+    <div class="settings-body">
+      <section class="settings-section">
+        <h2>Window</h2>
+        <div class="field-row">
+          <label>Width<input type="number" id="win-width" min="400" max="10000" step="10"></label>
+          <label>Height<input type="number" id="win-height" min="400" max="10000" step="10"></label>
+          <label>Min width<input type="number" id="win-min-width" min="400" max="10000" step="10"></label>
+          <label>Min height<input type="number" id="win-min-height" min="400" max="10000" step="10"></label>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <div class="section-head">
+          <h2>Services</h2>
+          <button id="services-add" class="btn-ghost">+ Add service</button>
+        </div>
+        <p class="hint">AgentOps rewrites <code>~/.agentops/services.yaml</code> on save. Comments in the file are not preserved; a <code>.bak</code> copy is kept on each save.</p>
+        <ul id="services-list" class="services-list"></ul>
+      </section>
+    </div>
+  </section>
 </main>
+
+<template id="service-row-template">
+  <li class="service-row" draggable="true">
+    <span class="drag-handle" aria-hidden="true">⋮⋮</span>
+    <div class="service-fields">
+      <div class="field-row">
+        <label>Name<input type="text" data-field="name" maxlength="64" required></label>
+        <label>ID<input type="text" data-field="id" maxlength="64" required pattern="[a-z0-9][a-z0-9_-]*"></label>
+      </div>
+      <div class="field-row">
+        <label class="grow">URL<input type="url" data-field="url" required placeholder="http://localhost:3000"></label>
+      </div>
+      <div class="field-row">
+        <label>Icon
+          <select data-field="icon">
+            <option value="">— none (show initial) —</option>
+          </select>
+        </label>
+        <button class="btn-ghost" data-action="pick-icon" type="button">Import icon…</button>
+        <label class="inline"><input type="checkbox" data-field="default"> Default</label>
+        <button class="btn-danger" data-action="remove" type="button" title="Remove service">Remove</button>
+      </div>
+      <div class="field-errors" data-role="errors" hidden></div>
+    </div>
+  </li>
+</template>
+
 <script src="shell.js"></script>
 </body>
 </html>

@@ -1,12 +1,22 @@
 from __future__ import annotations
 
+import os
+import re
 import shutil
+import tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 
 import yaml
 from pydantic import BaseModel, Field, field_validator
 
 from agentops.paths import CONFIG_FILE, ICONS_DIR, USER_DIR, default
+
+
+RESERVED_IDS = {"settings", "__proto__", "constructor", "prototype"}
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_ICON_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+_ALLOWED_URL_SCHEMES = {"http", "https"}
 
 
 class Service(BaseModel):
@@ -22,6 +32,52 @@ class Service(BaseModel):
         v = v.strip()
         if not v or any(c.isspace() for c in v):
             raise ValueError("service id must be a non-empty slug without whitespace")
+        if not _ID_RE.match(v):
+            raise ValueError(
+                "service id must match [a-z0-9][a-z0-9_-]* (max 64 chars)"
+            )
+        if v in RESERVED_IDS:
+            raise ValueError(f"service id '{v}' is reserved")
+        return v
+
+    @field_validator("name")
+    @classmethod
+    def _name_clean(cls, v: str) -> str:
+        v = "".join(c for c in v if c.isprintable()).strip()
+        if not v:
+            raise ValueError("service name must not be empty")
+        if len(v) > 64:
+            raise ValueError("service name must be 64 characters or fewer")
+        return v
+
+    @field_validator("url")
+    @classmethod
+    def _url_scheme(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("url must not be empty")
+        parsed = urlparse(v)
+        if parsed.scheme.lower() not in _ALLOWED_URL_SCHEMES:
+            raise ValueError("url must use http or https scheme")
+        if not parsed.netloc:
+            raise ValueError("url must include a host")
+        return v
+
+    @field_validator("icon")
+    @classmethod
+    def _icon_filename(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if not v:
+            return None
+        # Reject any path separators, traversal, or absolute paths.
+        if "/" in v or "\\" in v or v.startswith(".") or ".." in v:
+            raise ValueError("icon must be a bare filename inside ~/.agentops/icons/")
+        if not _ICON_RE.match(v):
+            raise ValueError(
+                "icon filename must match [A-Za-z0-9][A-Za-z0-9_.-]* (max 128 chars)"
+            )
         return v
 
 
@@ -31,6 +87,13 @@ class Window(BaseModel):
     min_width: int = 900
     min_height: int = 600
     remember_size: bool = True
+
+    @field_validator("width", "height", "min_width", "min_height")
+    @classmethod
+    def _clamp(cls, v: int) -> int:
+        if v < 400 or v > 10000:
+            raise ValueError("window dimensions must be between 400 and 10000")
+        return v
 
 
 class AgentOpsConfig(BaseModel):
@@ -72,14 +135,65 @@ def load_config() -> AgentOpsConfig:
     return AgentOpsConfig.model_validate(raw)
 
 
+def config_mtime() -> float:
+    """Return CONFIG_FILE mtime, or 0.0 if missing."""
+    try:
+        return CONFIG_FILE.stat().st_mtime
+    except FileNotFoundError:
+        return 0.0
+
+
+def save_config(cfg: AgentOpsConfig) -> None:
+    """Atomically write the config file, rotating a single .bak backup.
+
+    The input must already be a validated AgentOpsConfig — callers should run
+    model_validate on untrusted input before reaching here.
+    """
+    USER_DIR.mkdir(parents=True, exist_ok=True)
+    data = cfg.model_dump(mode="json", exclude_none=False)
+    # Re-validate defensively — cheap and guarantees no subclass bypass.
+    AgentOpsConfig.model_validate(data)
+
+    dumped = yaml.safe_dump(data, sort_keys=False, default_flow_style=False)
+
+    if CONFIG_FILE.exists():
+        backup = CONFIG_FILE.with_suffix(CONFIG_FILE.suffix + ".bak")
+        try:
+            shutil.copy2(CONFIG_FILE, backup)
+        except OSError:
+            pass
+
+    fd, tmp_path = tempfile.mkstemp(
+        prefix=".services.", suffix=".yaml.tmp", dir=str(CONFIG_FILE.parent)
+    )
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(dumped)
+        os.replace(tmp_path, CONFIG_FILE)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
 def resolve_icon(icon: str | None) -> Path | None:
-    """Turn a config icon reference into an absolute path, or None."""
+    """Turn a config icon reference into an absolute path inside ICONS_DIR.
+
+    Absolute paths and anything containing path separators are rejected —
+    only bare filenames resolved against ~/.agentops/icons/ are accepted.
+    """
     if not icon:
         return None
-    p = Path(icon).expanduser()
-    if p.is_absolute() and p.exists():
-        return p
-    candidate = ICONS_DIR / icon
-    if candidate.exists():
+    if "/" in icon or "\\" in icon or icon.startswith("."):
+        return None
+    icons_root = ICONS_DIR.resolve()
+    candidate = (ICONS_DIR / icon).resolve()
+    try:
+        candidate.relative_to(icons_root)
+    except ValueError:
+        return None
+    if candidate.exists() and candidate.is_file():
         return candidate
     return None

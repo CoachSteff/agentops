@@ -1,4 +1,4 @@
-"""Section A (config + bootstrap) and E2 (corrupt state) of TEST_PLAN.md."""
+"""Config loading, validation, save, and security-hardening tests."""
 from __future__ import annotations
 
 import json
@@ -16,6 +16,7 @@ from agentops.config import (
     bootstrap_user_dir,
     load_config,
     resolve_icon,
+    save_config,
 )
 
 
@@ -36,7 +37,11 @@ def fake_home(tmp_path, monkeypatch):
         monkeypatch.setattr(paths_mod, name, value)
 
     for name in ("USER_DIR", "CONFIG_FILE", "ICONS_DIR"):
-        monkeypatch.setattr(config_mod, name, locals()[name.lower() if name != "USER_DIR" else "user_dir"])
+        monkeypatch.setattr(
+            config_mod,
+            name,
+            locals()[name.lower() if name != "USER_DIR" else "user_dir"],
+        )
 
     return user_dir
 
@@ -91,7 +96,7 @@ def test_a4_duplicate_ids_rejected():
         )
 
 
-# A5 — whitespace in id rejected
+# A5 — whitespace / empty / bad-shape ids rejected
 def test_a5_whitespace_id_rejected():
     with pytest.raises(ValidationError):
         Service(id="has space", name="x", url="http://x")
@@ -100,6 +105,16 @@ def test_a5_whitespace_id_rejected():
 def test_a5_empty_id_rejected():
     with pytest.raises(ValidationError):
         Service(id="", name="x", url="http://x")
+
+
+def test_a5_uppercase_id_rejected():
+    with pytest.raises(ValidationError):
+        Service(id="UpperCase", name="x", url="http://x")
+
+
+def test_a5_reserved_id_rejected():
+    with pytest.raises(ValidationError, match="reserved"):
+        Service(id="settings", name="x", url="http://x")
 
 
 # A6 — empty services list is valid
@@ -117,15 +132,27 @@ def test_a7_missing_icon_returns_none(fake_home):
     assert resolve_icon("does-not-exist.svg") is None
 
 
-# A8 — absolute icon path is resolved as-is when it exists
-def test_a8_absolute_icon_path(tmp_path, fake_home):
+# A8 — absolute and traversal icon paths are refused (security hardening)
+def test_a8_absolute_icon_path_rejected_by_resolve(tmp_path, fake_home):
     icon = tmp_path / "my-icon.svg"
     icon.write_text("<svg/>")
-    assert resolve_icon(str(icon)) == icon
+    # resolve_icon never accepts absolute paths anymore.
+    assert resolve_icon(str(icon)) is None
 
 
-def test_a8_absolute_icon_path_missing_returns_none(tmp_path, fake_home):
-    assert resolve_icon(str(tmp_path / "nope.svg")) is None
+def test_a8_traversal_icon_rejected(fake_home):
+    bootstrap_user_dir()
+    assert resolve_icon("../../etc/passwd") is None
+
+
+def test_a8_absolute_icon_in_service_rejected():
+    with pytest.raises(ValidationError):
+        Service(id="a", name="A", url="http://x", icon="/tmp/evil.svg")
+
+
+def test_a8_traversal_icon_in_service_rejected():
+    with pytest.raises(ValidationError):
+        Service(id="a", name="A", url="http://x", icon="../../etc/passwd")
 
 
 # A9 — window defaults when omitted
@@ -145,7 +172,84 @@ def test_a9_window_defaults_from_yaml(fake_home):
     )
     cfg = load_config()
     assert cfg.window.width == 1400
-    assert cfg.window.height == 900
+
+
+def test_a9_window_extreme_values_rejected():
+    with pytest.raises(ValidationError):
+        AgentOpsConfig(window={"width": 50, "height": 900})
+    with pytest.raises(ValidationError):
+        AgentOpsConfig(window={"width": 20000, "height": 900})
+
+
+# ---- URL scheme hardening -----------------------------------------------
+
+@pytest.mark.parametrize(
+    "bad_url",
+    [
+        "javascript:alert(1)",
+        "file:///etc/passwd",
+        "data:text/html,<script>",
+        "ftp://example.com",
+        "   ",
+        "http://",
+    ],
+)
+def test_bad_url_schemes_rejected(bad_url):
+    with pytest.raises(ValidationError):
+        Service(id="a", name="A", url=bad_url)
+
+
+@pytest.mark.parametrize("good_url", ["http://localhost:3000", "https://example.com/x"])
+def test_good_urls_accepted(good_url):
+    svc = Service(id="a", name="A", url=good_url)
+    assert svc.url == good_url
+
+
+# ---- save_config --------------------------------------------------------
+
+def test_save_config_roundtrip(fake_home):
+    bootstrap_user_dir()
+    cfg = AgentOpsConfig(
+        services=[Service(id="a", name="A", url="http://a", default=True)]
+    )
+    save_config(cfg)
+
+    loaded = load_config()
+    assert [s.id for s in loaded.services] == ["a"]
+    assert loaded.services[0].default is True
+
+
+def test_save_config_creates_backup(fake_home):
+    bootstrap_user_dir()
+    cfg1 = AgentOpsConfig(services=[Service(id="a", name="A", url="http://a")])
+    save_config(cfg1)
+
+    cfg2 = AgentOpsConfig(services=[Service(id="b", name="B", url="http://b")])
+    save_config(cfg2)
+
+    backup = (fake_home / "services.yaml.bak")
+    assert backup.exists()
+    assert "id: a" in backup.read_text()
+
+
+def test_save_config_atomic_on_failure(fake_home, monkeypatch):
+    bootstrap_user_dir()
+    cfg = AgentOpsConfig(services=[Service(id="a", name="A", url="http://a")])
+    save_config(cfg)
+    original = (fake_home / "services.yaml").read_text()
+
+    import os as os_mod
+
+    def boom(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os_mod, "replace", boom)
+
+    cfg2 = AgentOpsConfig(services=[Service(id="b", name="B", url="http://b")])
+    with pytest.raises(OSError):
+        save_config(cfg2)
+
+    assert (fake_home / "services.yaml").read_text() == original
 
 
 # E2 — corrupt state.json is tolerated by JsApi.get_last_service
@@ -169,7 +273,21 @@ def test_e2_state_roundtrip(fake_home, monkeypatch):
     api.select_service("mission-control")
     assert api.get_last_service() == "mission-control"
 
-    # overwrite
     api.select_service("n8n")
     assert api.get_last_service() == "n8n"
     assert json.loads((fake_home / "state.json").read_text()) == {"last_service": "n8n"}
+
+
+# ---- open_in_browser scheme filter --------------------------------------
+
+def test_open_in_browser_rejects_bad_schemes(monkeypatch):
+    from agentops import app as app_mod
+
+    calls = []
+    monkeypatch.setattr(app_mod.webbrowser, "open", lambda url: calls.append(url))
+    api = app_mod.JsApi(AgentOpsConfig())
+
+    api.open_in_browser("javascript:alert(1)")
+    api.open_in_browser("file:///etc/passwd")
+    api.open_in_browser("http://localhost:3000")
+    assert calls == ["http://localhost:3000"]

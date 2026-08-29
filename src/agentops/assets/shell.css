@@ -7,6 +7,13 @@
   --accent: #007aff;
   --accent-bg: rgba(0, 122, 255, 0.12);
   --hover: rgba(0, 0, 0, 0.06);
+  --card-bg: #ffffff;
+  --danger: #d7263d;
+  --danger-bg: rgba(215, 38, 61, 0.12);
+  --input-bg: #ffffff;
+  --input-border: rgba(0, 0, 0, 0.12);
+  --warning-bg: rgba(255, 193, 7, 0.2);
+  --warning-fg: #7a5d00;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,6 +26,13 @@
     --accent: #0a84ff;
     --accent-bg: rgba(10, 132, 255, 0.2);
     --hover: rgba(255, 255, 255, 0.06);
+    --card-bg: #2a2a2c;
+    --danger: #ff6b6b;
+    --danger-bg: rgba(255, 107, 107, 0.18);
+    --input-bg: #2a2a2c;
+    --input-border: rgba(255, 255, 255, 0.12);
+    --warning-bg: rgba(255, 193, 7, 0.18);
+    --warning-fg: #ffd966;
   }
 }
 
@@ -54,6 +68,26 @@ body {
   -webkit-app-region: drag;
 }
 
+.sidebar-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.sidebar-spacer { flex: 1; }
+
+.sidebar-bottom {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--separator);
+}
+
 .service-btn {
   -webkit-app-region: no-drag;
   width: 40px;
@@ -68,15 +102,11 @@ body {
   padding: 0;
   transition: background-color 0.12s ease;
   position: relative;
+  color: var(--fg);
 }
 
-.service-btn:hover {
-  background: var(--hover);
-}
-
-.service-btn.active {
-  background: var(--accent-bg);
-}
+.service-btn:hover { background: var(--hover); }
+.service-btn.active { background: var(--accent-bg); }
 
 .service-btn.active::before {
   content: "";
@@ -107,6 +137,15 @@ body {
   border-radius: 6px;
 }
 
+.settings-btn .initial {
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 18px;
+}
+
+.settings-btn:hover .initial { color: var(--fg); }
+.settings-btn.active .initial { color: var(--accent); }
+
 .service-btn .tooltip {
   position: absolute;
   left: calc(100% + 10px);
@@ -124,14 +163,13 @@ body {
   z-index: 1000;
 }
 
-.service-btn:hover .tooltip {
-  opacity: 1;
-}
+.service-btn:hover .tooltip { opacity: 1; }
 
 .main {
   flex: 1;
   position: relative;
   background: var(--bg);
+  overflow: hidden;
 }
 
 .service-view {
@@ -177,7 +215,8 @@ body {
   font-size: 12px;
 }
 
-.frame-error button {
+.frame-error button,
+.empty-state button {
   background: var(--accent);
   color: #fff;
   border: 0;
@@ -187,3 +226,223 @@ body {
   font-weight: 500;
   cursor: pointer;
 }
+
+/* ---- Settings pane ------------------------------------------------- */
+
+.settings-pane {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--separator);
+  -webkit-app-region: drag;
+}
+
+.settings-header h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 8px;
+  -webkit-app-region: no-drag;
+}
+
+.btn-primary,
+.btn-ghost,
+.btn-danger {
+  font-family: inherit;
+  font-size: 13px;
+  border-radius: 7px;
+  padding: 6px 14px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-primary:hover { filter: brightness(1.06); }
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--input-border);
+  color: var(--fg);
+}
+
+.btn-ghost:hover { background: var(--hover); }
+
+.btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.btn-danger:hover { background: var(--danger-bg); }
+
+.settings-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.settings-section {
+  background: var(--card-bg);
+  border: 1px solid var(--separator);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+
+.settings-section h2 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin: 0 0 14px;
+}
+
+.hint code {
+  font-family: "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  background: var(--hover);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.field-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 10px;
+}
+
+.field-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  flex: 1;
+  min-width: 140px;
+}
+
+.field-row label.grow { flex: 2; }
+
+.field-row label.inline {
+  flex-direction: row;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.field-row input[type="text"],
+.field-row input[type="url"],
+.field-row input[type="number"],
+.field-row select {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--fg);
+  min-width: 0;
+}
+
+.field-row input:focus,
+.field-row select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+.services-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.service-row {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--separator);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.service-row.dragging { opacity: 0.4; }
+.service-row.drop-target { border-color: var(--accent); }
+
+.drag-handle {
+  color: var(--fg-muted);
+  cursor: grab;
+  user-select: none;
+  font-size: 14px;
+  letter-spacing: -2px;
+  padding-top: 8px;
+}
+
+.service-fields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-errors {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.settings-banner {
+  padding: 10px 24px;
+  font-size: 13px;
+}
+
+.settings-banner.error { background: var(--danger-bg); color: var(--danger); }
+.settings-banner.warn { background: var(--warning-bg); color: var(--warning-fg); }
+.settings-banner.success { background: var(--accent-bg); color: var(--accent); }
