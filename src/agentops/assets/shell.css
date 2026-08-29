@@ -16,24 +16,25 @@
   --warning-fg: #7a5d00;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1c1e;
-    --sidebar-bg: #232325;
-    --separator: rgba(255, 255, 255, 0.08);
-    --fg: #f2f2f7;
-    --fg-muted: #98989f;
-    --accent: #0a84ff;
-    --accent-bg: rgba(10, 132, 255, 0.2);
-    --hover: rgba(255, 255, 255, 0.06);
-    --card-bg: #2a2a2c;
-    --danger: #ff6b6b;
-    --danger-bg: rgba(255, 107, 107, 0.18);
-    --input-bg: #2a2a2c;
-    --input-border: rgba(255, 255, 255, 0.12);
-    --warning-bg: rgba(255, 193, 7, 0.18);
-    --warning-fg: #ffd966;
-  }
+/* Dark palette — applied when the user forces dark, or when the OS is dark
+   and the preference is left on "system". JS always sets data-theme. */
+html[data-theme="dark"],
+html[data-theme="system"].sys-dark {
+  --bg: #1c1c1e;
+  --sidebar-bg: #232325;
+  --separator: rgba(255, 255, 255, 0.08);
+  --fg: #f2f2f7;
+  --fg-muted: #98989f;
+  --accent: #0a84ff;
+  --accent-bg: rgba(10, 132, 255, 0.2);
+  --hover: rgba(255, 255, 255, 0.06);
+  --card-bg: #2a2a2c;
+  --danger: #ff6b6b;
+  --danger-bg: rgba(255, 107, 107, 0.18);
+  --input-bg: #2a2a2c;
+  --input-border: rgba(255, 255, 255, 0.12);
+  --warning-bg: rgba(255, 193, 7, 0.18);
+  --warning-fg: #ffd966;
 }
 
 * { box-sizing: border-box; }
@@ -65,8 +66,36 @@ body {
   padding: 12px 0;
   gap: 4px;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-app-region: drag;
+  transition: width 0.16s ease, flex-basis 0.16s ease;
 }
+
+body.sidebar-expanded .sidebar {
+  width: 200px;
+  flex-basis: 200px;
+}
+
+.sidebar-header {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--separator);
+}
+
+body.sidebar-expanded .sidebar-header { justify-content: flex-end; padding-right: 8px; }
+
+.toggle-btn .chevron {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--fg-muted);
+  transition: transform 0.16s ease;
+}
+
+.toggle-btn:hover .chevron { color: var(--fg); }
+body.sidebar-expanded .toggle-btn .chevron { transform: rotate(180deg); }
 
 .sidebar-top {
   display: flex;
@@ -87,6 +116,30 @@ body {
   padding-top: 8px;
   border-top: 1px solid var(--separator);
 }
+
+/* Expanded: buttons stretch and reveal their text label. */
+.service-btn .label {
+  display: none;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.sidebar-expanded .sidebar-top,
+body.sidebar-expanded .sidebar-bottom { align-items: stretch; padding-left: 8px; padding-right: 8px; }
+
+body.sidebar-expanded .service-btn {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 8px;
+}
+
+body.sidebar-expanded .service-btn .label { display: block; }
+body.sidebar-expanded .service-btn .tooltip { display: none; }
+body.sidebar-expanded .service-btn.active::before { left: -8px; }
 
 .service-btn {
   -webkit-app-region: no-drag;
@@ -145,6 +198,24 @@ body {
 
 .settings-btn:hover .initial { color: var(--fg); }
 .settings-btn.active .initial { color: var(--accent); }
+
+/* Chrome glyphs (reload, settings) — flat and muted, not a filled tile. */
+.service-btn .initial.glyph {
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 18px;
+  width: 24px;
+  border-radius: 0;
+  flex: 0 0 24px;
+}
+
+.service-btn:hover .initial.glyph { color: var(--fg); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+#reload-btn.spinning .initial.glyph {
+  animation: spin 0.4s linear;
+  color: var(--accent);
+}
 
 .service-btn .tooltip {
   position: absolute;
@@ -446,3 +517,50 @@ body {
 .settings-banner.error { background: var(--danger-bg); color: var(--danger); }
 .settings-banner.warn { background: var(--warning-bg); color: var(--warning-fg); }
 .settings-banner.success { background: var(--accent-bg); color: var(--accent); }
+
+/* ---- Appearance toggle -------------------------------------------- */
+
+.theme-toggle {
+  display: inline-flex;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--input-bg);
+}
+
+.theme-option {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  border-right: 1px solid var(--input-border);
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.theme-option:last-child { border-right: 0; }
+.theme-option:hover { background: var(--hover); }
+.theme-option.active { background: var(--accent); color: #fff; }
+
+/* ---- About -------------------------------------------------------- */
+
+.about-line {
+  font-size: 13px;
+  color: var(--fg);
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.about-sep { color: var(--fg-muted); }
+
+.about-link {
+  color: var(--accent);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.about-link:hover { text-decoration: underline; }

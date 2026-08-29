@@ -77,8 +77,8 @@ app = BUNDLE(
     info_plist={
         "CFBundleName": "AgentOps",
         "CFBundleDisplayName": "AgentOps",
-        "CFBundleShortVersionString": "0.1.0",
-        "CFBundleVersion": "0.1.0",
+        "CFBundleShortVersionString": "0.2.1",
+        "CFBundleVersion": "0.2.1",
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
         "LSApplicationCategoryType": "public.app-category.developer-tools",

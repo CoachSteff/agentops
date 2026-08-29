@@ -10,7 +10,7 @@ from pathlib import Path
 import webview
 from pydantic import ValidationError
 
-from agentops import icons as icons_mod
+from agentops import __version__, icons as icons_mod
 from agentops.config import (
     AgentOpsConfig,
     config_mtime,
@@ -20,6 +20,27 @@ from agentops.config import (
 )
 from agentops.icons import IconImportError
 from agentops.paths import CONFIG_FILE, ICONS_DIR, STATE_FILE, asset
+
+REPO_URL = "https://github.com/CoachSteff/agentops"
+VALID_THEMES = {"system", "light", "dark"}
+
+
+def _read_state() -> dict:
+    if not STATE_FILE.exists():
+        return {}
+    try:
+        data = json.loads(STATE_FILE.read_text())
+        return data if isinstance(data, dict) else {}
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def _write_state(**updates) -> None:
+    """Merge updates into state.json without clobbering unrelated keys."""
+    state = _read_state()
+    state.update(updates)
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state))
 
 
 def _to_data_uri(path: Path) -> str:
@@ -69,17 +90,35 @@ class JsApi:
         return [_service_dto(s) for s in self.config.services]
 
     def select_service(self, service_id: str) -> dict:
-        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        STATE_FILE.write_text(json.dumps({"last_service": service_id}))
+        _write_state(last_service=service_id)
         return {"ok": True}
 
     def get_last_service(self) -> str | None:
-        if not STATE_FILE.exists():
-            return None
-        try:
-            return json.loads(STATE_FILE.read_text()).get("last_service")
-        except (json.JSONDecodeError, OSError):
-            return None
+        return _read_state().get("last_service")
+
+    def get_prefs(self) -> dict:
+        """UI preferences persisted in state.json (theme, sidebar)."""
+        state = _read_state()
+        theme = state.get("theme")
+        if theme not in VALID_THEMES:
+            theme = "system"
+        return {
+            "theme": theme,
+            "sidebar_expanded": bool(state.get("sidebar_expanded", False)),
+        }
+
+    def set_theme(self, theme: str) -> dict:
+        if theme not in VALID_THEMES:
+            return {"ok": False, "error": "invalid theme"}
+        _write_state(theme=theme)
+        return {"ok": True, "theme": theme}
+
+    def set_sidebar_expanded(self, expanded: bool) -> dict:
+        _write_state(sidebar_expanded=bool(expanded))
+        return {"ok": True}
+
+    def about(self) -> dict:
+        return {"version": __version__, "repo_url": REPO_URL}
 
     def open_in_browser(self, url: str) -> None:
         # Hard scheme check — webbrowser will happily open file:// etc.

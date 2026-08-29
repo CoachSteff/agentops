@@ -8,11 +8,22 @@
 </head>
 <body>
 <aside class="sidebar" aria-label="Services">
+  <div class="sidebar-header">
+    <button id="sidebar-toggle" class="service-btn toggle-btn" title="Expand sidebar" aria-label="Expand sidebar" aria-expanded="false">
+      <span class="chevron" aria-hidden="true">›</span>
+    </button>
+  </div>
   <div class="sidebar-top" id="sidebar-top"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-bottom">
+    <button id="reload-btn" class="service-btn" title="Reload (⌘R)" aria-label="Reload services">
+      <span class="initial glyph" aria-hidden="true">↻</span>
+      <span class="label">Reload</span>
+      <span class="tooltip">Reload</span>
+    </button>
     <button id="settings-btn" class="service-btn settings-btn" title="Settings (⌘,)" aria-label="Settings">
-      <span class="initial" aria-hidden="true">⚙</span>
+      <span class="initial glyph" aria-hidden="true">⚙</span>
+      <span class="label">Settings</span>
       <span class="tooltip">Settings</span>
     </button>
   </div>
@@ -48,6 +59,15 @@
 
     <div class="settings-body">
       <section class="settings-section">
+        <h2>Appearance</h2>
+        <div class="theme-toggle" role="radiogroup" aria-label="Theme">
+          <button type="button" class="theme-option" data-theme-value="light">Light</button>
+          <button type="button" class="theme-option" data-theme-value="dark">Dark</button>
+          <button type="button" class="theme-option" data-theme-value="system">System</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
         <h2>Window</h2>
         <div class="field-row">
           <label>Width<input type="number" id="win-width" min="400" max="10000" step="10"></label>
@@ -64,6 +84,16 @@
         </div>
         <p class="hint">AgentOps rewrites <code>~/.agentops/services.yaml</code> on save. Comments in the file are not preserved; a <code>.bak</code> copy is kept on each save.</p>
         <ul id="services-list" class="services-list"></ul>
+      </section>
+
+      <section class="settings-section about-section">
+        <h2>About AgentOps</h2>
+        <p class="about-line">
+          <span id="about-version">AgentOps</span>
+          <span class="about-sep">·</span>
+          <a href="#" id="about-repo" class="about-link">GitHub</a>
+        </p>
+        <p class="hint">A lightweight companion browser for local agent services.</p>
       </section>
     </div>
   </section>

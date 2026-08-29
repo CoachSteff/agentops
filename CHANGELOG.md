@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 — 2026-08-29
+
+- **Reload button** in the sidebar (also `⌘R`) re-reads `services.yaml` and hard-reloads the active service so stale/cached pages refresh.
+- **Light / Dark / System theme** preference in Settings → Appearance. Applies live, persists in `state.json`, and follows the OS when set to System.
+- **Collapsible sidebar** — a toggle at the top expands the icon rail to show service name labels; the choice is remembered.
+- **About AgentOps** section in Settings shows the live version and links to the GitHub repo.
+- Removed the stray horizontal scrollbar in the sidebar.
+- Fixed version drift: `__version__` now derives from package metadata, so `--version` and About always match the release. Bundled `.app` Info.plist version corrected.
+
 ## 0.2.0 — 2026-04-24
 
 - **Native Settings pane** (`⌘,` or gear icon) replaces manual YAML editing as the canonical way to configure services. Add, edit, reorder, and remove services without restarting; sidebar reloads live.

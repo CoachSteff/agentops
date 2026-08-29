@@ -8,6 +8,8 @@
   const openInBrowserBtn = document.getElementById("open-in-browser");
   const emptyOpenSettingsBtn = document.getElementById("empty-open-settings");
   const settingsBtn = document.getElementById("settings-btn");
+  const reloadBtn = document.getElementById("reload-btn");
+  const sidebarToggle = document.getElementById("sidebar-toggle");
   const settingsPane = document.getElementById("settings-pane");
   const settingsBanner = document.getElementById("settings-banner");
   const servicesListEl = document.getElementById("services-list");
@@ -50,6 +52,10 @@
       btn.dataset.id = svc.id;
       btn.title = `${svc.name}  (⌘${idx + 1})`;
       btn.appendChild(iconMarkup(svc));
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = svc.name;
+      btn.appendChild(label);
       const tip = document.createElement("span");
       tip.className = "tooltip";
       tip.textContent = svc.name;
@@ -89,6 +95,86 @@
     frame.hidden = true;
     frame.src = "about:blank";
     frameError.hidden = true;
+  }
+
+  function reloadCurrentFrame() {
+    if (!currentId || settingsOpen) return;
+    const svc = services.find((s) => s.id === currentId);
+    if (!svc) return;
+    // Force a fresh fetch by re-assigning src (blank first defeats caching).
+    frame.src = "about:blank";
+    requestAnimationFrame(() => {
+      frame.src = svc.url;
+    });
+  }
+
+  async function reloadAll() {
+    reloadBtn.classList.add("spinning");
+    try {
+      const res = await window.pywebview?.api?.reload_services();
+      if (res?.ok && Array.isArray(res.services)) {
+        services = res.services;
+        if (!services.find((s) => s.id === currentId)) {
+          const def = services.find((s) => s.default) || services[0];
+          currentId = def ? def.id : null;
+        }
+        renderSidebar();
+      }
+      reloadCurrentFrame();
+    } finally {
+      setTimeout(() => reloadBtn.classList.remove("spinning"), 400);
+    }
+  }
+
+  // ---- Theme ---------------------------------------------------------
+
+  let currentTheme = "system";
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function applyTheme(theme) {
+    currentTheme = theme;
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.classList.toggle("sys-dark", darkQuery.matches);
+    document.querySelectorAll(".theme-option").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.themeValue === theme);
+    });
+  }
+
+  // React to OS appearance changes while on "system".
+  darkQuery.addEventListener("change", () => {
+    document.documentElement.classList.toggle("sys-dark", darkQuery.matches);
+  });
+
+  async function setTheme(theme) {
+    applyTheme(theme);
+    await window.pywebview?.api?.set_theme(theme);
+  }
+
+  // ---- Sidebar expand/collapse --------------------------------------
+
+  function applySidebarExpanded(expanded) {
+    document.body.classList.toggle("sidebar-expanded", expanded);
+    sidebarToggle.setAttribute("aria-expanded", String(expanded));
+    sidebarToggle.title = expanded ? "Collapse sidebar" : "Expand sidebar";
+    sidebarToggle.setAttribute("aria-label", expanded ? "Collapse sidebar" : "Expand sidebar");
+  }
+
+  async function toggleSidebar() {
+    const expanded = !document.body.classList.contains("sidebar-expanded");
+    applySidebarExpanded(expanded);
+    await window.pywebview?.api?.set_sidebar_expanded(expanded);
+  }
+
+  // ---- About ---------------------------------------------------------
+
+  let aboutRepoUrl = "";
+
+  async function loadAbout() {
+    const info = await window.pywebview?.api?.about();
+    if (!info) return;
+    aboutRepoUrl = info.repo_url || "";
+    const el = document.getElementById("about-version");
+    if (el) el.textContent = `AgentOps v${info.version}`;
   }
 
   // ---- Settings pane -------------------------------------------------
@@ -374,8 +460,7 @@
     } else if (e.key.toLowerCase() === "r") {
       if (currentId) {
         e.preventDefault();
-        const svc = services.find((s) => s.id === currentId);
-        if (svc) frame.src = svc.url;
+        reloadAll();
       }
     }
   });
@@ -388,8 +473,19 @@
   });
 
   emptyOpenSettingsBtn?.addEventListener("click", openSettings);
+  reloadBtn?.addEventListener("click", reloadAll);
+  sidebarToggle?.addEventListener("click", toggleSidebar);
   settingsBtn.addEventListener("click", () => {
     settingsOpen ? closeSettings() : openSettings();
+  });
+
+  document.querySelectorAll(".theme-option").forEach((btn) => {
+    btn.addEventListener("click", () => setTheme(btn.dataset.themeValue));
+  });
+
+  document.getElementById("about-repo")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (aboutRepoUrl) window.pywebview?.api?.open_in_browser(aboutRepoUrl);
   });
   document.getElementById("settings-cancel").addEventListener("click", () => closeSettings());
   document.getElementById("settings-save").addEventListener("click", saveSettings);
@@ -410,6 +506,14 @@
   // ---- Init ----------------------------------------------------------
 
   async function init() {
+    try {
+      const prefs = (await window.pywebview.api.get_prefs()) || {};
+      applyTheme(prefs.theme || "system");
+      applySidebarExpanded(!!prefs.sidebar_expanded);
+    } catch (err) {
+      applyTheme("system");
+    }
+    loadAbout();
     try {
       services = (await window.pywebview.api.list_services()) || [];
     } catch (err) {
