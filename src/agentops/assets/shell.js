@@ -1,7 +1,9 @@
 (() => {
   "use strict";
 
+  const sidebar = document.querySelector(".sidebar");
   const sidebarTop = document.getElementById("sidebar-top");
+  const railTooltip = document.getElementById("rail-tooltip");
   const frame = document.getElementById("service-view");
   const emptyState = document.getElementById("empty-state");
   const frameError = document.getElementById("frame-error");
@@ -10,10 +12,19 @@
   const settingsBtn = document.getElementById("settings-btn");
   const reloadBtn = document.getElementById("reload-btn");
   const sidebarToggle = document.getElementById("sidebar-toggle");
+  const brandTile = document.getElementById("brand-tile");
+  const sidebarVersion = document.getElementById("sidebar-version");
   const settingsPane = document.getElementById("settings-pane");
   const settingsBanner = document.getElementById("settings-banner");
   const servicesListEl = document.getElementById("services-list");
   const rowTemplate = document.getElementById("service-row-template");
+
+  const crumbCurrent = document.getElementById("crumb-current");
+  const crumbChip = document.getElementById("crumb-chip");
+  const serviceActions = document.getElementById("topbar-actions-service");
+  const settingsActions = document.getElementById("topbar-actions-settings");
+  const topbarReload = document.getElementById("topbar-reload");
+  const topbarExternal = document.getElementById("topbar-external");
 
   const winInputs = {
     width: document.getElementById("win-width"),
@@ -28,6 +39,25 @@
   let settingsOpen = false;
   let settingsMtime = 0;
   let settingsConfig = null;
+
+  // ---- Toolbar breadcrumb ---------------------------------------------
+
+  function setCrumb(label, chip) {
+    crumbCurrent.textContent = label;
+    if (chip) {
+      crumbChip.textContent = chip;
+      crumbChip.hidden = false;
+    } else {
+      crumbChip.hidden = true;
+      crumbChip.textContent = "";
+    }
+  }
+
+  function syncServiceActions() {
+    const enabled = !!currentId;
+    topbarReload.disabled = !enabled;
+    topbarExternal.disabled = !enabled;
+  }
 
   // ---- Sidebar / service view ---------------------------------------
 
@@ -44,22 +74,59 @@
     return span;
   }
 
+  // ---- Rail tooltips --------------------------------------------------
+  // One shared element, positioned in viewport coordinates. It cannot live
+  // inside the button: the sidebar scrolls, so its overflow would clip it.
+
+  let tipButton = null;
+
+  function hideRailTooltip() {
+    tipButton = null;
+    railTooltip.hidden = true;
+  }
+
+  function showRailTooltip(btn) {
+    if (btn === tipButton) return;
+    const text = btn.dataset.tip;
+    if (!text || document.body.classList.contains("sidebar-expanded")) return;
+    tipButton = btn;
+    railTooltip.textContent = text;
+    railTooltip.hidden = false;
+    const rect = btn.getBoundingClientRect();
+    railTooltip.style.left = `${Math.round(rect.right + 10)}px`;
+    railTooltip.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+  }
+
+  sidebar.addEventListener("mouseover", (event) => {
+    const btn = event.target.closest(".service-btn");
+    if (btn) showRailTooltip(btn);
+    else hideRailTooltip();
+  });
+  sidebar.addEventListener("mouseleave", hideRailTooltip);
+  sidebar.addEventListener("scroll", hideRailTooltip, { passive: true });
+  sidebar.addEventListener("click", hideRailTooltip);
+  window.addEventListener("blur", hideRailTooltip);
+  window.addEventListener("resize", hideRailTooltip);
+
   function renderSidebar() {
     sidebarTop.textContent = "";
     services.forEach((svc, idx) => {
       const btn = document.createElement("button");
       btn.className = "service-btn";
       btn.dataset.id = svc.id;
-      btn.title = `${svc.name}  (⌘${idx + 1})`;
+      btn.dataset.tip = idx < 9 ? `${svc.name}  (⌘${idx + 1})` : svc.name;
+      btn.setAttribute("aria-label", svc.name);
       btn.appendChild(iconMarkup(svc));
       const label = document.createElement("span");
       label.className = "label";
       label.textContent = svc.name;
       btn.appendChild(label);
-      const tip = document.createElement("span");
-      tip.className = "tooltip";
-      tip.textContent = svc.name;
-      btn.appendChild(tip);
+      if (idx < 9) {
+        const hint = document.createElement("span");
+        hint.className = "shortcut";
+        hint.textContent = `⌘${idx + 1}`;
+        btn.appendChild(hint);
+      }
       btn.addEventListener("click", () => selectService(svc.id));
       if (svc.id === currentId) btn.classList.add("active");
       sidebarTop.appendChild(btn);
@@ -85,6 +152,8 @@
     frameError.hidden = true;
     frame.hidden = false;
     document.title = `AgentOps — ${svc.name}`;
+    setCrumb(svc.name, svc.url);
+    syncServiceActions();
     frame.src = svc.url;
     window.pywebview?.api?.select_service(id);
   }
@@ -95,6 +164,8 @@
     frame.hidden = true;
     frame.src = "about:blank";
     frameError.hidden = true;
+    setCrumb("No service", null);
+    syncServiceActions();
   }
 
   function reloadCurrentFrame() {
@@ -154,9 +225,18 @@
 
   function applySidebarExpanded(expanded) {
     document.body.classList.toggle("sidebar-expanded", expanded);
+    hideRailTooltip();
     sidebarToggle.setAttribute("aria-expanded", String(expanded));
     sidebarToggle.title = expanded ? "Collapse sidebar" : "Expand sidebar";
     sidebarToggle.setAttribute("aria-label", expanded ? "Collapse sidebar" : "Expand sidebar");
+    // Collapsed, the monogram doubles as the expand button; expanded, the panel
+    // icon in the brand row takes over and the tile is just branding.
+    if (brandTile) {
+      brandTile.title = expanded ? "AgentOps" : "AgentOps — expand sidebar";
+      brandTile.setAttribute("aria-label", expanded ? "AgentOps" : "Expand sidebar");
+      brandTile.setAttribute("aria-hidden", String(expanded));
+      brandTile.tabIndex = expanded ? -1 : 0;
+    }
   }
 
   async function toggleSidebar() {
@@ -175,6 +255,7 @@
     aboutRepoUrl = info.repo_url || "";
     const el = document.getElementById("about-version");
     if (el) el.textContent = `AgentOps v${info.version}`;
+    if (sidebarVersion) sidebarVersion.textContent = `AgentOps v${info.version}`;
   }
 
   // ---- Settings pane -------------------------------------------------
@@ -190,6 +271,15 @@
     settingsBanner.textContent = message;
   }
 
+  function selectTab(name) {
+    document.querySelectorAll(".settings-tab").forEach((tab) => {
+      tab.classList.toggle("active", tab.dataset.tab === name);
+    });
+    document.querySelectorAll(".settings-group").forEach((group) => {
+      group.hidden = group.dataset.panel !== name;
+    });
+  }
+
   async function openSettings() {
     settingsOpen = true;
     settingsBtn.classList.add("active");
@@ -198,6 +288,9 @@
     emptyState.hidden = true;
     frameError.hidden = true;
     settingsPane.hidden = false;
+    serviceActions.hidden = true;
+    settingsActions.hidden = false;
+    setCrumb("Settings", "services.yaml");
     banner(null);
 
     const result = await window.pywebview.api.get_config();
@@ -215,17 +308,21 @@
     settingsOpen = false;
     settingsBtn.classList.remove("active");
     settingsPane.hidden = true;
+    settingsActions.hidden = true;
+    serviceActions.hidden = false;
     if (currentId) {
       const svc = services.find((s) => s.id === currentId);
       if (svc) {
         frame.hidden = false;
         frame.src = svc.url;
+        setCrumb(svc.name, svc.url);
       } else if (!silent) {
         showEmpty();
       }
     } else if (!services.length) {
       showEmpty();
     }
+    syncServiceActions();
   }
 
   function renderSettings(cfg) {
@@ -241,14 +338,40 @@
     });
   }
 
+  function initials(name) {
+    const words = (name || "").trim().split(/[\s_-]+/).filter(Boolean);
+    if (!words.length) return "?";
+    // One word gets a single initial, like the sidebar rail does.
+    if (words.length === 1) return words[0][0].toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+
   function buildServiceRow(svc) {
     const node = rowTemplate.content.firstElementChild.cloneNode(true);
-    node.querySelector('[data-field="name"]').value = svc.name ?? "";
-    node.querySelector('[data-field="id"]').value = svc.id ?? "";
+    const nameInput = node.querySelector('[data-field="name"]');
+    const idInput = node.querySelector('[data-field="id"]');
+    const title = node.querySelector('[data-role="title"]');
+    const slug = node.querySelector('[data-role="slug"]');
+    const badge = node.querySelector('[data-role="badge"]');
+
+    nameInput.value = svc.name ?? "";
+    idInput.value = svc.id ?? "";
     node.querySelector('[data-field="url"]').value = svc.url ?? "";
     const iconSelect = node.querySelector('[data-field="icon"]');
     populateIconOptions(iconSelect, svc.icon || "");
     node.querySelector('[data-field="default"]').checked = !!svc.default;
+
+    // Card header mirrors the fields as you type.
+    const syncHead = () => {
+      const name = nameInput.value.trim();
+      title.textContent = name || "New service";
+      badge.textContent = initials(name);
+      slug.textContent = idInput.value.trim();
+      slug.hidden = !idInput.value.trim();
+    };
+    nameInput.addEventListener("input", syncHead);
+    idInput.addEventListener("input", syncHead);
+    syncHead();
 
     node.querySelector('[data-action="remove"]').addEventListener("click", () => {
       node.remove();
@@ -360,7 +483,7 @@
       remember_size: settingsConfig?.window?.remember_size ?? true,
     };
 
-    const rows = Array.from(servicesListEl.querySelectorAll(".service-row"));
+    const rows = Array.from(servicesListEl.querySelectorAll(".service-card"));
     const svcs = rows.map((row) => ({
       id: row.querySelector('[data-field="id"]').value.trim(),
       name: row.querySelector('[data-field="name"]').value.trim(),
@@ -420,8 +543,9 @@
   }
 
   function showValidationErrors(errors) {
-    const rows = Array.from(servicesListEl.querySelectorAll(".service-row"));
+    const rows = Array.from(servicesListEl.querySelectorAll(".service-card"));
     const globals = [];
+    let hitRow = false;
     errors.forEach((err) => {
       const path = err.path || [];
       if (path[0] === "services" && path.length >= 2) {
@@ -432,11 +556,14 @@
           const msg = field ? `${field}: ${err.message}` : err.message;
           const existing = row.querySelector('[data-role="errors"]').textContent;
           rowError(row, existing ? `${existing}\n${msg}` : msg);
+          hitRow = true;
           return;
         }
       }
       globals.push(`${path.join(".") || "config"}: ${err.message}`);
     });
+    // Errors are useless behind a hidden tab.
+    if (hitRow) selectTab("services");
     if (globals.length) banner("error", globals.join(" · "));
   }
 
@@ -467,16 +594,27 @@
 
   // ---- Wire buttons --------------------------------------------------
 
-  openInBrowserBtn?.addEventListener("click", () => {
+  function openActiveInBrowser() {
     const svc = services.find((s) => s.id === currentId);
     if (svc) window.pywebview?.api?.open_in_browser(svc.url);
-  });
+  }
+
+  openInBrowserBtn?.addEventListener("click", openActiveInBrowser);
+  topbarExternal?.addEventListener("click", openActiveInBrowser);
+  topbarReload?.addEventListener("click", reloadAll);
 
   emptyOpenSettingsBtn?.addEventListener("click", openSettings);
   reloadBtn?.addEventListener("click", reloadAll);
   sidebarToggle?.addEventListener("click", toggleSidebar);
+  brandTile?.addEventListener("click", () => {
+    if (!document.body.classList.contains("sidebar-expanded")) toggleSidebar();
+  });
   settingsBtn.addEventListener("click", () => {
     settingsOpen ? closeSettings() : openSettings();
+  });
+
+  document.querySelectorAll(".settings-tab").forEach((tab) => {
+    tab.addEventListener("click", () => selectTab(tab.dataset.tab));
   });
 
   document.querySelectorAll(".theme-option").forEach((btn) => {
@@ -498,9 +636,10 @@
   });
 
   document.getElementById("services-add").addEventListener("click", () => {
-    servicesListEl.appendChild(
-      buildServiceRow({ id: "", name: "", url: "", icon: "", default: false }),
-    );
+    selectTab("services");
+    const row = buildServiceRow({ id: "", name: "", url: "", icon: "", default: false });
+    servicesListEl.appendChild(row);
+    row.querySelector('[data-field="name"]').focus();
   });
 
   // ---- Init ----------------------------------------------------------

@@ -7,124 +7,298 @@
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
+<!-- No spacer strip: the sidebar and the content pane both run to the very top
+     of the window. The traffic lights float over the top --titlebar-h of the
+     sidebar, which the brand row and the toolbar reserve with padding. Nothing
+     interactive may live in that band — the native drag strip owns its clicks. -->
+<div class="workspace">
 <aside class="sidebar" aria-label="Services">
-  <div class="sidebar-header">
-    <button id="sidebar-toggle" class="service-btn toggle-btn" title="Expand sidebar" aria-label="Expand sidebar" aria-expanded="false">
-      <span class="chevron" aria-hidden="true">›</span>
+  <div class="sidebar-brand">
+    <button id="brand-tile" class="brand-tile" title="AgentOps — expand sidebar" aria-label="Expand sidebar">AO</button>
+    <span class="brand-text">
+      <span class="brand-name">AgentOps</span>
+      <span class="brand-sub">Local services</span>
+    </span>
+    <button id="sidebar-toggle" class="panel-toggle" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="9" y1="3" x2="9" y2="21"></line>
+      </svg>
     </button>
   </div>
+  <div class="sidebar-section-label">Services</div>
   <div class="sidebar-top" id="sidebar-top"></div>
   <div class="sidebar-spacer"></div>
   <div class="sidebar-bottom">
-    <button id="reload-btn" class="service-btn" title="Reload (⌘R)" aria-label="Reload services">
-      <span class="initial glyph" aria-hidden="true">↻</span>
+    <button id="reload-btn" class="service-btn" data-tip="Reload  (⌘R)" aria-label="Reload services">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+        <path d="M3 3v5h5"></path>
+        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+        <path d="M16 21h5v-5"></path>
+      </svg>
       <span class="label">Reload</span>
-      <span class="tooltip">Reload</span>
     </button>
-    <button id="settings-btn" class="service-btn settings-btn" title="Settings (⌘,)" aria-label="Settings">
-      <span class="initial glyph" aria-hidden="true">⚙</span>
+    <button id="settings-btn" class="service-btn settings-btn" data-tip="Settings  (⌘,)" aria-label="Settings">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
       <span class="label">Settings</span>
-      <span class="tooltip">Settings</span>
+      <span class="dot-accent" aria-hidden="true"></span>
     </button>
+  </div>
+  <div class="sidebar-footer">
+    <span class="version" id="sidebar-version">AgentOps</span>
+    <span class="status-dot" id="status-dot" title="Running"></span>
   </div>
 </aside>
+
 <main class="main">
-  <iframe id="service-view" class="service-view"
-          allow="clipboard-read; clipboard-write; microphone; camera; geolocation"
-          referrerpolicy="no-referrer"
-          sandbox="allow-forms allow-same-origin allow-scripts allow-popups allow-modals allow-downloads"></iframe>
-  <div id="empty-state" class="empty-state" hidden>
-    <h1>No service selected</h1>
-    <p>Open Settings (⌘,) to add your first service.</p>
-    <button id="empty-open-settings">Open Settings</button>
-  </div>
-  <div id="frame-error" class="frame-error" hidden>
-    <h1>Can't embed this service</h1>
-    <p>This service refuses to be loaded in a frame.</p>
-    <button id="open-in-browser">Open in Browser</button>
-  </div>
-
-  <section id="settings-pane" class="settings-pane" hidden aria-labelledby="settings-title">
-    <header class="settings-header">
-      <h1 id="settings-title">Settings</h1>
-      <div class="settings-actions">
-        <button id="settings-reveal-config" class="btn-ghost" title="Reveal services.yaml in Finder">Reveal config</button>
-        <button id="settings-reveal-icons" class="btn-ghost" title="Reveal icons folder in Finder">Reveal icons</button>
-        <button id="settings-cancel" class="btn-ghost">Cancel</button>
-        <button id="settings-save" class="btn-primary">Save</button>
-      </div>
-    </header>
-
-    <div id="settings-banner" class="settings-banner" hidden></div>
-
-    <div class="settings-body">
-      <section class="settings-section">
-        <h2>Appearance</h2>
-        <div class="theme-toggle" role="radiogroup" aria-label="Theme">
-          <button type="button" class="theme-option" data-theme-value="light">Light</button>
-          <button type="button" class="theme-option" data-theme-value="dark">Dark</button>
-          <button type="button" class="theme-option" data-theme-value="system">System</button>
-        </div>
-      </section>
-
-      <section class="settings-section">
-        <h2>Window</h2>
-        <div class="field-row">
-          <label>Width<input type="number" id="win-width" min="400" max="10000" step="10"></label>
-          <label>Height<input type="number" id="win-height" min="400" max="10000" step="10"></label>
-          <label>Min width<input type="number" id="win-min-width" min="400" max="10000" step="10"></label>
-          <label>Min height<input type="number" id="win-min-height" min="400" max="10000" step="10"></label>
-        </div>
-      </section>
-
-      <section class="settings-section">
-        <div class="section-head">
-          <h2>Services</h2>
-          <button id="services-add" class="btn-ghost">+ Add service</button>
-        </div>
-        <p class="hint">AgentOps rewrites <code>~/.agentops/services.yaml</code> on save. Comments in the file are not preserved; a <code>.bak</code> copy is kept on each save.</p>
-        <ul id="services-list" class="services-list"></ul>
-      </section>
-
-      <section class="settings-section about-section">
-        <h2>About AgentOps</h2>
-        <p class="about-line">
-          <span id="about-version">AgentOps</span>
-          <span class="about-sep">·</span>
-          <a href="#" id="about-repo" class="about-link">GitHub</a>
-        </p>
-        <p class="hint">A lightweight companion browser for local agent services.</p>
-      </section>
+  <!-- One toolbar, two modes: service view and settings. -->
+  <header class="topbar">
+    <div class="crumbs">
+      <span class="crumb-dot" aria-hidden="true"></span>
+      <span class="crumb-app">AgentOps</span>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="crumb-current" id="crumb-current">Services</span>
+      <span class="chip mono" id="crumb-chip" hidden></span>
     </div>
-  </section>
+
+    <div class="topbar-actions" id="topbar-actions-service">
+      <button id="topbar-reload" class="btn-ghost btn-sm" title="Reload (⌘R)">
+        <svg class="btn-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 21h5v-5"></path>
+        </svg>
+        <span>Reload</span>
+      </button>
+      <button id="topbar-external" class="btn-ghost btn-sm" title="Open the active service in your browser">
+        <svg class="btn-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+        <span>Open in Browser</span>
+      </button>
+    </div>
+
+    <div class="topbar-actions" id="topbar-actions-settings" hidden>
+      <button id="settings-reveal-config" class="btn-ghost btn-sm" title="Reveal services.yaml in Finder">
+        <svg class="btn-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+        </svg>
+        <span>Reveal config</span>
+      </button>
+      <button id="settings-reveal-icons" class="btn-ghost btn-sm" title="Reveal icons folder in Finder">
+        <svg class="btn-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <circle cx="9" cy="9" r="2"></circle>
+          <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+        </svg>
+        <span>Reveal icons</span>
+      </button>
+      <span class="topbar-divider" aria-hidden="true"></span>
+      <button id="settings-cancel" class="btn-ghost btn-sm">Cancel</button>
+      <button id="settings-save" class="btn-primary btn-sm">
+        <svg class="btn-glyph check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Save changes</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <iframe id="service-view" class="service-view"
+            allow="clipboard-read; clipboard-write; microphone; camera; geolocation"
+            referrerpolicy="no-referrer"
+            sandbox="allow-forms allow-same-origin allow-scripts allow-popups allow-modals allow-downloads"></iframe>
+    <div id="empty-state" class="empty-state" hidden>
+      <h1>No service selected</h1>
+      <p>Open Settings (⌘,) to add your first service.</p>
+      <button id="empty-open-settings" class="btn-primary">Open Settings</button>
+    </div>
+    <div id="frame-error" class="frame-error" hidden>
+      <h1>Can't embed this service</h1>
+      <p>This service refuses to be loaded in a frame.</p>
+      <button id="open-in-browser" class="btn-primary">Open in Browser</button>
+    </div>
+
+    <section id="settings-pane" class="settings-pane" hidden aria-labelledby="settings-title">
+      <nav class="settings-nav" aria-label="Settings sections">
+        <div class="settings-nav-label">Settings</div>
+        <button type="button" class="settings-tab active" data-tab="general">
+          <svg class="tab-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="9" y1="21" x2="9" y2="9"></line>
+          </svg>
+          <span>General</span>
+        </button>
+        <button type="button" class="settings-tab" data-tab="services">
+          <svg class="tab-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="8" rx="2"></rect>
+            <rect x="2" y="14" width="20" height="8" rx="2"></rect>
+            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+          </svg>
+          <span>Services</span>
+        </button>
+        <button type="button" class="settings-tab" data-tab="shortcuts">
+          <svg class="tab-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+            <line x1="6" y1="10" x2="6.01" y2="10"></line>
+            <line x1="10" y1="10" x2="10.01" y2="10"></line>
+            <line x1="14" y1="10" x2="14.01" y2="10"></line>
+            <line x1="18" y1="10" x2="18.01" y2="10"></line>
+            <line x1="7" y1="14" x2="17" y2="14"></line>
+          </svg>
+          <span>Shortcuts</span>
+        </button>
+        <button type="button" class="settings-tab" data-tab="about">
+          <svg class="tab-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 16v-4"></path>
+            <path d="M12 8h.01"></path>
+          </svg>
+          <span>About</span>
+        </button>
+      </nav>
+
+      <div class="settings-scroll">
+        <div id="settings-banner" class="settings-banner" hidden></div>
+
+        <div class="settings-head">
+          <h1 id="settings-title">App Settings</h1>
+          <p>Configure appearance, window geometry, and the local services AgentOps connects to.</p>
+        </div>
+
+        <section class="settings-group" data-panel="general">
+          <h2 class="group-label">Appearance &amp; Window</h2>
+          <div class="card">
+            <div class="card-row split">
+              <div class="row-copy">
+                <div class="row-title">Theme Mode</div>
+                <p class="row-sub">Choose how AgentOps renders across your desktop workspaces.</p>
+              </div>
+              <div class="theme-toggle" role="radiogroup" aria-label="Theme">
+                <button type="button" class="theme-option" data-theme-value="light">Light</button>
+                <button type="button" class="theme-option" data-theme-value="dark">Dark</button>
+                <button type="button" class="theme-option" data-theme-value="system">System</button>
+              </div>
+            </div>
+            <div class="card-row">
+              <div class="row-copy">
+                <div class="row-title">Window Geometry</div>
+                <p class="row-sub">Default launch dimensions and constraints in pixels. Applied on next launch.</p>
+              </div>
+              <div class="geo-grid">
+                <label class="geo-cell">Width<input type="number" id="win-width" min="400" max="10000" step="10"></label>
+                <label class="geo-cell">Height<input type="number" id="win-height" min="400" max="10000" step="10"></label>
+                <label class="geo-cell">Min width<input type="number" id="win-min-width" min="400" max="10000" step="10"></label>
+                <label class="geo-cell">Min height<input type="number" id="win-min-height" min="400" max="10000" step="10"></label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group" data-panel="services" hidden>
+          <div class="group-head">
+            <div>
+              <h2 class="group-label">Services</h2>
+              <p class="group-sub">AgentOps rewrites <code>~/.agentops/services.yaml</code> on save. Comments are not preserved; a <code>.bak</code> copy is kept.</p>
+            </div>
+            <button id="services-add" class="btn-ghost btn-sm">
+              <svg class="btn-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>Add service</span>
+            </button>
+          </div>
+          <ul id="services-list" class="services-list"></ul>
+        </section>
+
+        <section class="settings-group" data-panel="shortcuts" hidden>
+          <h2 class="group-label">Keyboard</h2>
+          <div class="card">
+            <div class="card-row shortcut-row"><span>Switch to service 1–9</span><kbd>⌘1</kbd><kbd>…</kbd><kbd>⌘9</kbd></div>
+            <div class="card-row shortcut-row"><span>Reload services and the active view</span><kbd>⌘R</kbd></div>
+            <div class="card-row shortcut-row"><span>Open or close Settings</span><kbd>⌘,</kbd></div>
+          </div>
+        </section>
+
+        <section class="settings-group" data-panel="about" hidden>
+          <h2 class="group-label">About AgentOps</h2>
+          <div class="card">
+            <div class="card-row split">
+              <div class="row-copy">
+                <div class="row-title" id="about-version">AgentOps</div>
+                <p class="row-sub">A lightweight companion browser for local agent services.</p>
+              </div>
+              <a href="#" id="about-repo" class="btn-ghost btn-sm">GitHub</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
 </main>
+</div>
 
 <template id="service-row-template">
-  <li class="service-row" draggable="true">
-    <span class="drag-handle" aria-hidden="true">⋮⋮</span>
-    <div class="service-fields">
-      <div class="field-row">
-        <label>Name<input type="text" data-field="name" maxlength="64" required></label>
-        <label>ID<input type="text" data-field="id" maxlength="64" required pattern="[a-z0-9][a-z0-9_-]*"></label>
-      </div>
-      <div class="field-row">
-        <label class="grow">URL<input type="url" data-field="url" required placeholder="http://localhost:3000"></label>
-      </div>
-      <div class="field-row">
-        <label>Icon
-          <select data-field="icon">
-            <option value="">— none (show initial) —</option>
-          </select>
-        </label>
-        <button class="btn-ghost" data-action="pick-icon" type="button">Import icon…</button>
-        <label class="inline"><input type="checkbox" data-field="default"> Default</label>
-        <button class="btn-danger" data-action="remove" type="button" title="Remove service">Remove</button>
-      </div>
-      <div class="field-errors" data-role="errors" hidden></div>
+  <li class="service-card" draggable="true">
+    <div class="service-card-head">
+      <span class="drag-handle" aria-hidden="true">⠿</span>
+      <span class="service-badge" data-role="badge">?</span>
+      <span class="service-title" data-role="title">New service</span>
+      <span class="chip mono" data-role="slug"></span>
+      <button class="btn-link-danger" data-action="remove" type="button" title="Remove service">Remove</button>
     </div>
+    <div class="service-grid">
+      <label class="field">Service Name<input type="text" data-field="name" maxlength="64" required></label>
+      <label class="field">Service ID<input class="mono" type="text" data-field="id" maxlength="64" required pattern="[a-z0-9][a-z0-9_-]*"></label>
+      <label class="field">Endpoint URL<input class="mono" type="url" data-field="url" required placeholder="http://localhost:3000"></label>
+    </div>
+    <div class="service-card-foot">
+      <div class="icon-picker">
+        <span class="foot-label">Icon file:</span>
+        <select class="mono" data-field="icon">
+          <option value="">— none (show initial) —</option>
+        </select>
+        <button class="btn-ghost btn-xs" data-action="pick-icon" type="button">Import icon…</button>
+      </div>
+      <label class="checkline">
+        <input type="checkbox" data-field="default">
+        <span>Set as default service on startup</span>
+      </label>
+    </div>
+    <div class="field-errors" data-role="errors" hidden></div>
   </li>
 </template>
 
 <script src="shell.js"></script>
+<!-- Rail tooltip. Fixed-position and body-level on purpose: the sidebar is a
+     scroll container, so a tooltip parented to a rail button would be clipped
+     by its overflow and show only as a sliver over the content pane. -->
+<div id="rail-tooltip" class="rail-tooltip" role="tooltip" hidden></div>
+
 </body>
 </html>

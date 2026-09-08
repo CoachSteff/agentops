@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Unified window chrome** — the macOS title bar no longer reads as a separate strip: the content view runs the full height of the window and the sidebar and the content pane both reach the top edge of the window, with the traffic lights floating over the sidebar's own background — no separate strip across the top of the content pane. Dragging the window by that band still works, via a native drag strip that hands off to `performWindowDragWithEvent_`; the traffic lights, double-click-to-zoom and the system's title-bar preferences are all preserved.
+- Fixed the window opening 32px shorter than the configured height — switching on the full-size content view after the window was built silently shrank the frame.
+- **Content toolbar** above the service view: status dot, `AgentOps / <service>` breadcrumb with the endpoint URL, and Reload / Open in Browser. Opening Settings swaps the same bar into Reveal config · Reveal icons · Cancel · Save changes — one toolbar, two modes.
+- **Redesigned Settings pane** — a left section nav (General, Services, Shortcuts, About) beside card-based sections. Window geometry is a four-up grid of boxed fields; each service is a card with a monogram, id chip, three-column Name / ID / URL grid, icon picker and a "set as default service on startup" checkbox that mirrors the header as you type.
+- **Warm rail redesign** — warm-neutral palette with a terracotta accent (light and dark), brand block with monogram, card-style active nav item, `⌘1..9` hints on expanded rows, SVG reload/settings glyphs, and a footer version line with a status dot. Rail is 80px collapsed / 232px expanded.
+- Fixed collapsed-rail tooltips being clipped by the sidebar's own scroll container, which showed them as a sliver of a pill over the content pane. They are now drawn outside the sidebar and positioned against the hovered button, and no longer double up with the OS tooltip.
+- Keyboard shortcuts are now documented in-app under Settings → Shortcuts.
+
 ## 0.2.1 — 2026-08-29
 
 - **Reload button** in the sidebar (also `⌘R`) re-reads `services.yaml` and hard-reloads the active service so stale/cached pages refresh.
