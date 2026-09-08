@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 — 2026-09-08
 
 - **Unified window chrome** — the macOS title bar no longer reads as a separate strip: the content view runs the full height of the window and the sidebar and the content pane both reach the top edge of the window, with the traffic lights floating over the sidebar's own background — no separate strip across the top of the content pane. Dragging the window by that band still works, via a native drag strip that hands off to `performWindowDragWithEvent_`; the traffic lights, double-click-to-zoom and the system's title-bar preferences are all preserved.
 - Fixed the window opening 32px shorter than the configured height — switching on the full-size content view after the window was built silently shrank the frame.

@@ -109,3 +109,16 @@ Chronological milestone log for AgentOps. Append-only — newest at the bottom.
   and only the `AGENTS.md` / `GEMINI.md` symlinks are excluded, via `.git/info/exclude`.
 - Next: `git push` (not done — nothing has left the machine), then pick up the open
   `ROADMAP.md` items. Version deliberately left at 0.2.1.
+
+## 2026-09-08 20:11 — Released v0.2.2
+
+- User confirmed the two open unknowns on the live window: dragging the window by the top
+  band works, and light/dark/system theme switching works. Chrome phase is fully verified.
+- Done: bumped 0.2.1 → 0.2.2 in lockstep (`pyproject.toml`, `agentops.spec` both plist
+  keys, `__init__.py` frozen fallback). Dated the CHANGELOG `Unreleased` block as
+  `0.2.2 — 2026-09-08`. Updated `CLAUDE.md`'s version note and tag list.
+- Verified: 42/42 pytest green before and after the edits.
+- Build + install: `./install.sh` rebuilt `AgentOps.app` via PyInstaller and replaced
+  `/Applications/AgentOps.app`; frozen bundle reports 0.2.2.
+- Shipped: committed the release, pushed `main` to `origin` (the two previously-local
+  commits went out too), tagged `v0.2.2` and pushed the tag.

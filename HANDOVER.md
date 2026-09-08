@@ -9,9 +9,11 @@ phase: polish
 <mission>
 AgentOps is a lightweight companion browser for local AI agent services on macOS — one
 minimal window, a slim icon rail, each service in a sandboxed iframe. The chrome phase is
-DONE: the window reads as one unified surface, it drags, and the redesigned Settings pane
-has landed as a commit. What remains for this phase is a push and a decision on whether
-this becomes v0.3.
+DONE and SHIPPED as **v0.2.2** (2026-09-08): the window reads as one unified surface, it
+drags (user-confirmed), light/dark/system theme switching works (user-confirmed), and the
+redesigned Settings pane has landed. Version bumped, CHANGELOG dated, bundle rebuilt and
+installed to /Applications, `main` pushed and tag `v0.2.2` pushed. Next phase is the open
+`ROADMAP.md` items.
 </mission>
 
 <current_state>
@@ -104,15 +106,11 @@ commit `6f42f2f` — nothing has left the machine yet.
 </verification>
 
 <next_steps>
-1. Drag the window by the top band once by hand, and eyeball dark mode — the two gaps in
-   `<verification>`. Both are quick.
-2. `git push` — `6f42f2f` is local only.
-3. Decide whether this is v0.3. If yes, bump `pyproject.toml`, `agentops.spec` and the
-   frozen-build fallback in `__init__.py` together, move the CHANGELOG Unreleased block
-   under a dated heading, and tag.
-4. Rebuild the bundle (`./install.sh`) and confirm the chrome survives PyInstaller — the
-   native code path is unchanged by freezing, but it has not been run frozen.
-5. Then pick up `ROADMAP.md`: filesystem-watch auto-reload, service status dots, native
+Release work (steps 1–4 of the prior handover) is DONE — v0.2.2 shipped: dragging and
+dark/light/system confirmed by the user, version bumped in lockstep, CHANGELOG dated,
+`./install.sh` rebuilt the bundle into /Applications, `main` + tag `v0.2.2` pushed.
+1. Optionally publish a GitHub release from the CHANGELOG 0.2.2 section.
+2. Pick up `ROADMAP.md`: filesystem-watch auto-reload, service status dots, native
    menubar, `agentops://` deeplinks.
 </next_steps>
 

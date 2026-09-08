@@ -80,7 +80,7 @@ The `.app` icon is generated from `icon.svg` by `scripts/make-icns.sh` (pure mac
 ## Conventions & gotchas
 
 - **Config re-reads are live now (v0.2).** The Settings pane and the sidebar reload button re-read `services.yaml` and refresh the sidebar without a restart (`get_config` on open, `reload_services` on demand). A hand-edit made while the app is running still won't appear until you reopen Settings or restart. The pane's `save_config` does an mtime **conflict check** and refuses to clobber a file edited outside AgentOps since the pane opened.
-- **Version is now single-sourced from package metadata** (`__init__.py` uses `importlib.metadata.version("agentops")`). The hardcoded fallback there, `pyproject.toml` `version`, and `agentops.spec` (`CFBundleShortVersionString`/`CFBundleVersion`) are all `0.2.1` and consistent. When bumping, update `pyproject.toml`, `agentops.spec`, and the frozen-build fallback in `__init__.py` together.
+- **Version is now single-sourced from package metadata** (`__init__.py` uses `importlib.metadata.version("agentops")`). The hardcoded fallback there, `pyproject.toml` `version`, and `agentops.spec` (`CFBundleShortVersionString`/`CFBundleVersion`) are all `0.2.2` and consistent. When bumping, update `pyproject.toml`, `agentops.spec`, and the frozen-build fallback in `__init__.py` together.
 - **In-app config edits rewrite the YAML and drop comments.** `save_config` serializes the validated model back out, so any comments/notes users keep in `services.yaml` are lost on the next in-app save. This is documented in the README.
 - **Security posture (v0.2):** config validators reject non-http(s) URLs, path traversal in icon refs, reserved/oddly-shaped ids, and out-of-range window sizes; the icon importer magic-byte-sniffs and size-caps uploads; the iframe carries a `sandbox` allowlist; `open_in_browser` scheme-checks. Don't loosen these without a reason.
 - **iframe embedding limitation:** services sending `X-Frame-Options: DENY` or strict `Content-Security-Policy: frame-ancestors` cannot be embedded. The shell shows a frame-error panel with an "Open in Browser" fallback. The regression-sensitive area is the `[hidden]` overlay handling in `shell.js`/`shell.css` (see commit `77352dd` and section C of `TEST_PLAN.md`) — be careful not to let empty-state / frame-error / settings overlays stack on top of the iframe and intercept clicks.
@@ -99,6 +99,6 @@ The `.app` icon is generated from `icon.svg` by `scripts/make-icns.sh` (pure mac
 
 ## Git
 
-- Tracked, remote `origin` = https://github.com/CoachSteff/agentops (public). Default branch `main`, currently at **v0.2.1** and in sync with `origin/main`. Tagged releases: `v0.1.0`, `v0.2.0`, `v0.2.1`.
+- Tracked, remote `origin` = https://github.com/CoachSteff/agentops (public). Default branch `main`, currently at **v0.2.2** and in sync with `origin/main`. Tagged releases: `v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.2.2`.
 - Commit author identity in this repo: `CS Workx <publishing@cs-workx.be>`.
 - When committing as an agent, add: `Co-Authored-By: Craft Agent <agents-noreply@craft.do>`.
