@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 — 2026-09-10
+
+- Removed agent/dev working files that had leaked into the public repo (`CLAUDE.md`, `HANDOVER.md`, `PROGRESS.md`, and the `handover/` session notes) and added them to `.gitignore` so they stay local-only. No runtime changes.
+
 ## 0.2.2 — 2026-09-08
 
 - **Unified window chrome** — the macOS title bar no longer reads as a separate strip: the content view runs the full height of the window and the sidebar and the content pane both reach the top edge of the window, with the traffic lights floating over the sidebar's own background — no separate strip across the top of the content pane. Dragging the window by that band still works, via a native drag strip that hands off to `performWindowDragWithEvent_`; the traffic lights, double-click-to-zoom and the system's title-bar preferences are all preserved.

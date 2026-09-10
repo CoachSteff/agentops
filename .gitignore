@@ -19,3 +19,11 @@ dist/
 
 AppIcon.iconset/
 *.icns
+
+# Agent / dev working files (local only — keep out of the public repo)
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+HANDOVER.md
+PROGRESS.md
+handover/
