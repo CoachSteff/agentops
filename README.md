@@ -74,14 +74,16 @@ services:
   - id: my-tool
     name: My Tool
     url: http://localhost:3000
-    # icon omitted → shows a colored initial tile
+    # icon omitted → shows an outlined initial
 ```
 
 Edits made through the Settings pane reload the sidebar immediately — no restart needed. If you hand-edit the YAML, either reopen the Settings pane (it re-reads on open) or restart the app.
 
 ### Icons
 
-Drop any SVG or PNG into `~/.agentops/icons/` and reference it by filename in the YAML, or use the **Import icon…** button in the Settings pane to copy a file in. Icons must be bare filenames inside that folder; absolute paths and path traversal in the config are refused. If you omit the icon, AgentOps shows a colored tile with the service's initial letter instead.
+Drop any SVG or PNG into `~/.agentops/icons/` and reference it by filename in the YAML, or use the **Import icon…** button in the Settings pane to copy a file in. Icons must be bare filenames inside that folder; absolute paths and path traversal in the config are refused. If you omit the icon, AgentOps shows the service's initial letter in an outlined tile instead.
+
+Icons are always shown in black and white, in the sidebar's text colour, so they follow the light and dark theme. An SVG is used as a shape only (its colours are ignored), so simple line glyphs on a transparent background work best; a filled background tile shows up as a solid square. PNG, JPEG and WebP icons are shown in greyscale.
 
 ### Keyboard shortcuts
 

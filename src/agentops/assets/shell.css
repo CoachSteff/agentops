@@ -281,6 +281,7 @@ body.sidebar-expanded .service-btn {
 }
 
 .service-btn img,
+.service-btn .icon-mask,
 .service-btn .initial {
   width: 22px;
   height: 22px;
@@ -290,12 +291,28 @@ body.sidebar-expanded .service-btn {
   object-fit: contain;
 }
 
+/* Service icons are always black and white (see iconMarkup in shell.js). */
+
+.service-btn .icon-mask {
+  border-radius: 0;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.service-btn img { filter: grayscale(1); }
+
 .service-btn .initial {
-  background: var(--accent);
-  color: #fff;
-  font-size: 12px;
+  box-sizing: border-box;
+  border: 1.6px solid currentColor;
+  color: inherit;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 19px;
   text-align: center;
 }
 

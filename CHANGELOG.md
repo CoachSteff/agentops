@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 — 2026-10-24
+
+- **Monochrome service icons** — sidebar icons are now always black and white. SVG icons are drawn as a mask over the rail's text colour, so they follow the light/dark theme and the active-item emphasis; raster icons are shown in greyscale, and a service without an icon gets an outlined initial instead of a coloured tile.
+- The bundled `mission-control.svg` and `default.svg` are redrawn as simple line glyphs on a transparent background.
+
 ## 0.2.3 — 2026-09-10
 
 - Removed agent/dev working files that had leaked into the public repo (`CLAUDE.md`, `HANDOVER.md`, `PROGRESS.md`, and the `handover/` session notes) and added them to `.gitignore` so they stay local-only. No runtime changes.

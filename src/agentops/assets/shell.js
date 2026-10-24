@@ -61,7 +61,17 @@
 
   // ---- Sidebar / service view ---------------------------------------
 
+  // Icons are always monochrome. An SVG is used as a mask over currentColor,
+  // so it takes the text colour and follows the theme; a raster image cannot
+  // be masked without turning into a silhouette, so it is greyscaled instead.
   function iconMarkup(svc) {
+    if (svc.icon_url && svc.icon_url.startsWith("data:image/svg+xml")) {
+      const span = document.createElement("span");
+      span.className = "icon-mask";
+      span.style.webkitMaskImage = `url("${svc.icon_url}")`;
+      span.style.maskImage = `url("${svc.icon_url}")`;
+      return span;
+    }
     if (svc.icon_url) {
       const img = document.createElement("img");
       img.src = svc.icon_url;
