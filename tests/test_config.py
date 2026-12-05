@@ -311,3 +311,31 @@ def test_a2b_outdated_bundled_icon_refreshed(fake_home):
     bundled = paths_mod.default("icons") / "default.svg"
     assert (icons / "default.svg").read_bytes() == bundled.read_bytes()
     assert (icons / "mission-control.svg").read_text() == "<svg>my own</svg>"
+
+
+# A2c — a service's repo icon wins over its configured icon file
+def test_a2c_repo_icon_wins(fake_home, tmp_path):
+    from agentops.config import service_icon
+
+    bootstrap_user_dir()
+    repo = tmp_path / "my-tool"
+    repo.mkdir()
+    svc = Service(id="my-tool", name="My Tool", url="http://localhost:1", icon="default.svg", repo=str(repo))
+
+    assert service_icon(svc) == fake_home / "icons" / "default.svg"
+
+    (repo / "agentops-icon.svg").write_text("<svg/>")
+    assert service_icon(svc) == repo / "agentops-icon.svg"
+
+
+# A2d — repo must be absolute; a non-SVG repo icon is ignored
+def test_a2d_repo_validation(fake_home, tmp_path):
+    from agentops.config import service_icon
+
+    with pytest.raises(ValidationError, match="absolute"):
+        Service(id="x", name="X", url="http://localhost:1", repo="relative/path")
+    assert Service(id="x", name="X", url="http://localhost:1", repo="~/x").repo == "~/x"
+
+    (tmp_path / "agentops-icon.svg").write_bytes(b"\x89PNG\r\n\x1a\n")
+    svc = Service(id="x", name="X", url="http://localhost:1", repo=str(tmp_path))
+    assert service_icon(svc) is None

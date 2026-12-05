@@ -960,6 +960,9 @@ select:focus {
   gap: 12px;
 }
 
+.service-grid .field-wide { grid-column: 1 / -1; }
+.field-hint { opacity: 0.75; }
+
 .service-card-foot {
   display: flex;
   align-items: center;

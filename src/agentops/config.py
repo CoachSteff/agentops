@@ -33,6 +33,7 @@ class Service(BaseModel):
     name: str
     url: str
     icon: str | None = None
+    repo: str | None = None
     default: bool = False
 
     @field_validator("id")
@@ -57,6 +58,20 @@ class Service(BaseModel):
             raise ValueError("service name must not be empty")
         if len(v) > 64:
             raise ValueError("service name must be 64 characters or fewer")
+        return v
+
+    @field_validator("repo")
+    @classmethod
+    def _repo_path(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if not v:
+            return None
+        if len(v) > 1024 or not v.isprintable():
+            raise ValueError("repo must be a printable path of 1024 characters or fewer")
+        if not Path(v).expanduser().is_absolute():
+            raise ValueError("repo must be an absolute path (or start with ~)")
         return v
 
     @field_validator("url")
@@ -166,6 +181,9 @@ def save_config(cfg: AgentOpsConfig) -> None:
     """
     USER_DIR.mkdir(parents=True, exist_ok=True)
     data = cfg.model_dump(mode="json", exclude_none=False)
+    for svc in data.get("services", []):
+        if svc.get("repo") is None:
+            svc.pop("repo", None)
     # Re-validate defensively — cheap and guarantees no subclass bypass.
     AgentOpsConfig.model_validate(data)
 
@@ -191,6 +209,38 @@ def save_config(cfg: AgentOpsConfig) -> None:
         except OSError:
             pass
         raise
+
+
+REPO_ICON_NAME = "agentops-icon.svg"
+
+
+def resolve_repo_icon(repo: str | None) -> Path | None:
+    """Return <repo>/agentops-icon.svg when it is a small, real SVG file.
+
+    This is how a service's icon travels between Macs: it is committed in the
+    service's own repository, so every clone carries it.
+    """
+    if not repo:
+        return None
+    candidate = Path(repo).expanduser() / REPO_ICON_NAME
+    try:
+        if not candidate.is_file() or candidate.is_symlink():
+            return None
+        size = candidate.stat().st_size
+        if size <= 0 or size > 2 * 1024 * 1024:
+            return None
+        with candidate.open("rb") as f:
+            head = f.read(64)
+        if not head.decode("utf-8", errors="strict").lstrip().startswith("<"):
+            return None
+    except (OSError, UnicodeDecodeError):
+        return None
+    return candidate
+
+
+def service_icon(svc: "Service") -> Path | None:
+    """The icon to show for a service: its repo's icon first, then the configured file."""
+    return resolve_repo_icon(svc.repo) or resolve_icon(svc.icon)
 
 
 def resolve_icon(icon: str | None) -> Path | None:

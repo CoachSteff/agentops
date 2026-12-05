@@ -17,6 +17,7 @@ from agentops.config import (
     config_mtime,
     load_config,
     resolve_icon,
+    service_icon,
     save_config,
 )
 from agentops.icons import IconImportError
@@ -53,12 +54,13 @@ def _to_data_uri(path: Path) -> str:
 
 
 def _service_dto(svc) -> dict:
-    p = resolve_icon(svc.icon)
+    p = service_icon(svc)
     return {
         "id": svc.id,
         "name": svc.name,
         "url": svc.url,
         "icon": svc.icon,
+        "repo": svc.repo,
         "default": svc.default,
         "icon_url": _to_data_uri(p) if p else None,
     }

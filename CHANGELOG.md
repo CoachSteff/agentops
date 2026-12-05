@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6 — 2026-12-05
+
+- **Service icons travel with the service's repository.** A service can now name its local folder with `repo:` (or *Repository folder* in Settings). If that folder holds an `agentops-icon.svg`, AgentOps shows it instead of the `icon:` file, so an icon committed to the service's repo reaches every Mac that clones it, with nothing to copy into `~/.agentops/icons/`. The file must be a real SVG under 2 MB; anything else is ignored and the usual fallback applies.
+
 ## 0.2.5 — 2026-12-05
 
 - Fixed bundled icons never updating on an existing install. `~/.agentops/icons` was only filled on first run, so a Mac set up before 0.2.4 kept the old colour `default.svg` and `mission-control.svg`, which the monochrome sidebar draws as solid blocks. On launch AgentOps now replaces a bundled icon that still matches an earlier release byte for byte; an icon you edited or imported is never touched.

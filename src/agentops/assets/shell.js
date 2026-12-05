@@ -367,6 +367,7 @@
     nameInput.value = svc.name ?? "";
     idInput.value = svc.id ?? "";
     node.querySelector('[data-field="url"]').value = svc.url ?? "";
+    node.querySelector('[data-field="repo"]').value = svc.repo ?? "";
     const iconSelect = node.querySelector('[data-field="icon"]');
     populateIconOptions(iconSelect, svc.icon || "");
     node.querySelector('[data-field="default"]').checked = !!svc.default;
@@ -499,6 +500,7 @@
       name: row.querySelector('[data-field="name"]').value.trim(),
       url: row.querySelector('[data-field="url"]').value.trim(),
       icon: row.querySelector('[data-field="icon"]').value || null,
+      repo: row.querySelector('[data-field="repo"]').value.trim() || null,
       default: row.querySelector('[data-field="default"]').checked,
     }));
 
@@ -647,7 +649,7 @@
 
   document.getElementById("services-add").addEventListener("click", () => {
     selectTab("services");
-    const row = buildServiceRow({ id: "", name: "", url: "", icon: "", default: false });
+    const row = buildServiceRow({ id: "", name: "", url: "", icon: "", repo: "", default: false });
     servicesListEl.appendChild(row);
     row.querySelector('[data-field="name"]').focus();
   });
