@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5 — 2026-12-05
+
+- Fixed bundled icons never updating on an existing install. `~/.agentops/icons` was only filled on first run, so a Mac set up before 0.2.4 kept the old colour `default.svg` and `mission-control.svg`, which the monochrome sidebar draws as solid blocks. On launch AgentOps now replaces a bundled icon that still matches an earlier release byte for byte; an icon you edited or imported is never touched.
+
 ## 0.2.4 — 2026-10-24
 
 - **Monochrome service icons** — sidebar icons are now always black and white. SVG icons are drawn as a mask over the rail's text colour, so they follow the light/dark theme and the active-item emphasis; raster icons are shown in greyscale, and a service without an icon gets an outlined initial instead of a coloured tile.

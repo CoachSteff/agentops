@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -17,6 +18,14 @@ RESERVED_IDS = {"settings", "__proto__", "constructor", "prototype"}
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _ICON_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 _ALLOWED_URL_SCHEMES = {"http", "https"}
+
+# SHA-256 of every bundled icon an earlier release copied into ~/.agentops/icons.
+# A user file matching one of these was never edited, so it is safe to replace
+# with the current bundled version. Add the outgoing hash whenever a bundled icon changes.
+_PREVIOUS_BUNDLED_ICONS = {
+    "default.svg": {"7c186a39967bffc0d12bfe9323e0829dc690d9ed017a3cbd3a6cdf20b8184e26"},
+    "mission-control.svg": {"5f89a4eeb3b0b8cef3e21bfd275dd4b3d39a85792cdcb51e4bff190009b54bc2"},
+}
 
 
 class Service(BaseModel):
@@ -111,7 +120,7 @@ class AgentOpsConfig(BaseModel):
 
 
 def bootstrap_user_dir() -> None:
-    """Copy default config + icons to ~/.agentops/ on first run."""
+    """Copy default config + icons to ~/.agentops/; refresh unedited outdated bundled icons."""
     USER_DIR.mkdir(parents=True, exist_ok=True)
     ICONS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -126,6 +135,12 @@ def bootstrap_user_dir() -> None:
             target = ICONS_DIR / icon.name
             if not target.exists():
                 shutil.copy(icon, target)
+            elif _sha256(target) in _PREVIOUS_BUNDLED_ICONS.get(icon.name, ()):
+                shutil.copy(icon, target)
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def load_config() -> AgentOpsConfig:

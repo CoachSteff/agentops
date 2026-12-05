@@ -291,3 +291,23 @@ def test_open_in_browser_rejects_bad_schemes(monkeypatch):
     api.open_in_browser("file:///etc/passwd")
     api.open_in_browser("http://localhost:3000")
     assert calls == ["http://localhost:3000"]
+
+
+# A2b — an unedited icon from an older release is refreshed; an edited one is kept
+def test_a2b_outdated_bundled_icon_refreshed(fake_home):
+    old_default = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">\n'
+        '  <rect x="2" y="2" width="20" height="20" rx="5" fill="#007aff"/>\n'
+        '  <circle cx="12" cy="12" r="4.5" fill="#fff"/>\n'
+        "</svg>\n"
+    )
+    icons = fake_home / "icons"
+    icons.mkdir(parents=True)
+    (icons / "default.svg").write_text(old_default)
+    (icons / "mission-control.svg").write_text("<svg>my own</svg>")
+
+    bootstrap_user_dir()
+
+    bundled = paths_mod.default("icons") / "default.svg"
+    assert (icons / "default.svg").read_bytes() == bundled.read_bytes()
+    assert (icons / "mission-control.svg").read_text() == "<svg>my own</svg>"
