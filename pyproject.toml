@@ -5,7 +5,7 @@ description = "AgentOps — lightweight companion browser for local agent servic
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
-authors = [{ name = "Steff Van Haverbeke" }]
+authors = [{ name = "Steff Vanhaverbeke" }]
 keywords = ["ai-agents", "desktop", "webview", "localhost", "dev-tools"]
 classifiers = [
     "Development Status :: 4 - Beta",
