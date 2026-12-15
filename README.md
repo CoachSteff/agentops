@@ -1,5 +1,21 @@
 # AgentOps
 
+A lightweight macOS companion browser for local AI agent services. By Steff Vanhaverbeke, [CoachSteff.live](https://coachsteff.live).
+
+[![Release](https://img.shields.io/github/v/release/CoachSteff/agentops?label=release)](https://github.com/CoachSteff/agentops/releases)
+[![Licence: MIT](https://img.shields.io/github/license/CoachSteff/agentops)](LICENSE)
+[![Brand: all rights reserved](https://img.shields.io/badge/brand-all%20rights%20reserved-393939)](TRADEMARKS.md)
+[![Semantic Versioning](https://img.shields.io/badge/semver-2.0.0-393939)](https://semver.org)
+[![Keep a Changelog](https://img.shields.io/badge/changelog-keep%20a%20changelog-393939)](CHANGELOG.md)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)](#install-macos)
+[![Educational example](https://img.shields.io/badge/purpose-educational%20example-7E00FF)](CONTRIBUTING.md)
+[![Contributions: not accepted](https://img.shields.io/badge/contributions-not%20accepted-A61C38)](CONTRIBUTING.md)
+
+> **An example for educational purposes.** This is the app Steff uses herself, published so others can learn from it.
+> Copy it freely and make it your own; please do not contribute to it. No issues or pull requests, see
+> [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Lightweight companion browser for developers who work with local AI agent services.
 
 One minimal, native-feeling macOS window where you can centrally open, group, and view all your local agent services and web UIs — Craft Agents, Mission Control, Claude Code, n8n, your own tools — without the noise of a regular browser. It acts as an operational control center for your agents: fast switching between views, stable demo setups, and a vendor-agnostic workflow around everything you run locally.
@@ -111,4 +127,4 @@ Icons are always shown in black and white, in the sidebar's text colour, so they
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The CoachSteff name is not covered, see [TRADEMARKS.md](TRADEMARKS.md).
